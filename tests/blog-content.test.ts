@@ -6,12 +6,14 @@ vi.mock("next/cache", async (importOriginal) => ({
 }));
 
 import {
+  firstContentImage,
   getBlogPost,
   htmlToText,
   listBlogPosts,
   listingPosts,
   publicBlogUrl,
   sanitizeArticleHtml,
+  withCardImages,
 } from "@/lib/wordpress-blog-content";
 
 const ORIGIN = "https://wp.example.test";
@@ -147,7 +149,7 @@ describe("WordPress lookups", () => {
           publishedAt: "2026-11-28T07:32:18.000Z",
           modifiedAt: "2026-11-28T08:00:00.000Z",
           categories: ["SEO"],
-          image: { src: "/blog/wp-content/uploads/cover.jpg", width: 1200, height: 630, alt: "Hello & welcome" },
+          image: { src: "/blog/wp-content/uploads/cover.jpg", width: 1200, height: 630, alt: "Hello & welcome", source: "featured" },
         },
       ],
     });
@@ -163,6 +165,42 @@ describe("WordPress lookups", () => {
     if (result.state === "found") expect(result.post.contentHtml).toBe('<p class="mb-6">Body</p>');
   });
 
+  it("uses the first body image when no featured image is set, and keeps it in the body", async () => {
+    respondWith([
+      post({
+        _embedded: {},
+        content: {
+          rendered: `<p>Intro</p><figure><img src="${ORIGIN}/wp-content/uploads/2026/11/team-1024x572.png" width="1024" height="572" alt=""></figure>`,
+          protected: false,
+        },
+      }),
+    ]);
+    const result = await getBlogPost("hello-world");
+    expect(result.state).toBe("found");
+    if (result.state !== "found") return;
+    expect(result.post.image).toEqual({
+      src: "/blog/wp-content/uploads/2026/11/team-1024x572.png",
+      width: 1024,
+      height: 572,
+      alt: "Hello & welcome",
+      source: "content",
+    });
+    expect(result.post.contentHtml).toContain('src="/blog/wp-content/uploads/2026/11/team-1024x572.png"');
+  });
+
+  it("fills card images for listed posts without a featured image", async () => {
+    respondWith([
+      post({ _embedded: {}, content: { rendered: `<img src="${ORIGIN}/wp-content/uploads/a.png">`, protected: false } }),
+    ]);
+    const summary = {
+      slug: "hello-world", path: "/blog/hello-world", title: "Hello & welcome", excerpt: "",
+      publishedAt: "", modifiedAt: "", categories: [], image: null,
+    };
+    const [card] = await withCardImages([summary]);
+    expect(card.image?.src).toBe("/blog/wp-content/uploads/a.png");
+    expect(card.image?.source).toBe("content");
+  });
+
   it("reports a missing post, and never asks WordPress about admin-style paths", async () => {
     const fetchMock = respondWith([]);
     expect(await getBlogPost("no-such-post")).toEqual({ state: "missing" });
@@ -175,6 +213,29 @@ describe("WordPress lookups", () => {
     respondWith([], 503);
     expect(await getBlogPost("hello-world")).toEqual({ state: "error" });
     expect(await listBlogPosts()).toEqual({ ok: false });
+  });
+});
+
+describe("firstContentImage", () => {
+  it("picks the first uploaded image with its sizes", () => {
+    const image = firstContentImage(
+      `<p>x</p><img src="${ORIGIN}/wp-content/uploads/b-1024x572.png" srcset="${ORIGIN}/wp-content/uploads/b-300x167.png 300w, ${ORIGIN}/wp-content/uploads/b-1024x572.png 1024w" alt="Team at work"><img src="${ORIGIN}/wp-content/uploads/c.png">`,
+      "Title"
+    );
+    expect(image).toEqual({
+      src: "/blog/wp-content/uploads/b-1024x572.png",
+      srcSet: "/blog/wp-content/uploads/b-300x167.png 300w, /blog/wp-content/uploads/b-1024x572.png 1024w",
+      alt: "Team at work",
+      source: "content",
+    });
+  });
+
+  it("skips external and unsafe images, and returns null when none are left", () => {
+    expect(firstContentImage('<img src="https://cdn.example.com/x.png"><img src="javascript:alert(1)">', "T")).toBeNull();
+    expect(firstContentImage(`<img src="https://cdn.example.com/x.png"><img src="${ORIGIN}/wp-content/uploads/ok.png">`, "T")?.src)
+      .toBe("/blog/wp-content/uploads/ok.png");
+    expect(firstContentImage("<p>No images</p>", "T")).toBeNull();
+    expect(firstContentImage(undefined, "T")).toBeNull();
   });
 });
 

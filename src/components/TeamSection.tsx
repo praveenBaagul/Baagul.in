@@ -65,14 +65,14 @@ const members: TeamMember[] = [
     profileUrl: "/team/navin-kumar-verma",
     linkedinUrl: "https://www.linkedin.com/in/navin-kumar-verma",
   },
-  {
-    id: "m7",
-    name: "Sifa Domnic Fernandes",
-    role: "SEO Analyst",
-    domain: "Organic Search · SEO Performance Tracking",
-    imgSrc: "/assets/sifa-domnic-fernandes.png",
-    profileUrl: "/team/sifa-domnic-fernandes",
-  },
+  // {
+  //   id: "m7",
+  //   name: "Sifa Domnic Fernandes",
+  //   role: "SEO Analyst",
+  //   domain: "Organic Search · SEO Performance Tracking",
+  //   imgSrc: "/assets/sifa-domnic-fernandes.png",
+  //   profileUrl: "/team/sifa-domnic-fernandes",
+  // },
   {
     id: "m5",
     name: "Sahil Goswami",

@@ -53,10 +53,15 @@ export async function fetchWordPressBlogPosts(options: { search?: string; all?: 
   let pages = 1
   for (let page = 1; page <= pages; page++) {
     endpoint.searchParams.set('page', String(page))
+    // Hostinger's CDN caches REST responses per URL for days (WordPress sends
+    // max-age=604800). A per-minute parameter (ignored by WordPress) limits the
+    // CDN copy to one minute; callers cache the result with "use cache".
+    endpoint.searchParams.set('_fresh', String(Math.floor(Date.now() / 60_000)))
     const response = await fetch(endpoint, {
       redirect: 'error',
       signal: AbortSignal.timeout(10_000),
-      ...(search ? { cache: 'no-store' as const } : { next: { revalidate: 300 } }),
+      headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      cache: 'no-store',
     })
     if (!response.ok) throw new Error(`WordPress posts API returned ${response.status}`)
     if (page === 1 && options.all) {

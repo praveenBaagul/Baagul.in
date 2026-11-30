@@ -1,15 +1,19 @@
 {
   "/": {
-    "lastModified": "2026-11-23",
-    "hash": "2ed2488940574e61"
+    "lastModified": "2026-11-30",
+    "hash": "f7c1d96cbd93ee6f"
   },
   "/blog": {
-    "lastModified": "2026-11-28",
-    "hash": "f1e800cc27adfba8"
+    "lastModified": "2026-11-30",
+    "hash": "ef26907700c732ab"
   },
   "/career": {
-    "lastModified": "2026-11-23",
-    "hash": "df4753273f1fec8d"
+    "lastModified": "2026-11-30",
+    "hash": "153f8190b3363b62"
+  },
+  "/career/seo-analyst": {
+    "lastModified": "2026-11-30",
+    "hash": "972d8c9d502f237c"
   },
   "/career/ui-ux-designer": {
     "lastModified": "2026-11-23",
@@ -84,8 +88,8 @@
     "hash": "002b9b83bb46d34f"
   },
   "/team": {
-    "lastModified": "2026-11-23",
-    "hash": "45449a3b3ee126ca"
+    "lastModified": "2026-11-30",
+    "hash": "e2b711c629f65759"
   },
   "/team/asif-s": {
     "lastModified": "2026-11-23",

@@ -32,7 +32,7 @@ export default function CareerHero() {
             </h1>
 
             <p className="font-sans text-base sm:text-lg text-[#3E4945] max-w-xl leading-relaxed mb-8">
-              Baagul LLP is hiring UI/UX Designers, freelance Video Editors, and Content Writers. Build your career with our Bengaluru design and digital marketing studio.
+              Baagul LLP is hiring UI/UX Designers and SEO Analysts. Build your career with our Bengaluru design and digital marketing studio.
             </p>
 
             {/* Action buttons */}
@@ -47,7 +47,7 @@ export default function CareerHero() {
 
               <div className="flex items-center gap-2 text-xs font-mono font-bold uppercase text-[#0E1153]">
                 <span className="w-2 h-2 rounded-full bg-[#005F4C] animate-pulse" />
-                <span>1 ACTIVE OPENINGS</span>
+                <span>2 ACTIVE OPENINGS</span>
               </div>
             </div>
           </div>
@@ -78,7 +78,7 @@ export default function CareerHero() {
 
               <div className="py-4">
                 <span className="font-heading text-8xl font-black text-[#0E1153] leading-none block">
-                  01
+                  02
                 </span>
                 <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#0E1153]/80 mt-2 block">
                   OPEN ROLES

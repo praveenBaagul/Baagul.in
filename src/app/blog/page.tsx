@@ -5,7 +5,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import BlogPostCard from "@/components/blog/BlogPostCard";
 import BlogConsultationCTA from "@/components/blog/BlogConsultationCTA";
-import { listBlogPosts, listingPosts } from "@/lib/wordpress-blog-content";
+import { listBlogPosts, listingPosts, withCardImages } from "@/lib/wordpress-blog-content";
 
 const TITLE = "Baagul Insights | Digital Marketing, SEO & Web Design Blog";
 const DESCRIPTION =
@@ -30,7 +30,8 @@ export default async function BlogIndexPage() {
     throw new Error("Blog posts could not be loaded from WordPress");
   }
   // The three latest articles. Older ones keep their own pages.
-  const posts = result.ok ? listingPosts(result.posts) : [];
+  // Cards without a featured image show the first image from the post.
+  const posts = result.ok ? await withCardImages(listingPosts(result.posts)) : [];
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas text-indigo-main antialiased selection:bg-marigold selection:text-indigo-main">

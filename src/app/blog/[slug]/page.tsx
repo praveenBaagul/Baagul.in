@@ -123,7 +123,8 @@ export default async function BlogArticlePage({ params }: Props) {
             )}
           </header>
 
-          {post.image && (
+          {/* A body image (no featured image set) stays where the writer placed it. */}
+          {post.image?.source === "featured" && (
             // Served by this site's own /blog/wp-content/uploads route.
             // eslint-disable-next-line @next/next/no-img-element
             <img

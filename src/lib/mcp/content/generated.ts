@@ -641,13 +641,6 @@ export const TEAM_SOURCE: TeamMemberSource[] = [
     linkedinUrl: "https://www.linkedin.com/in/navin-kumar-verma"
   },
   {
-    name: "Sifa Domnic Fernandes",
-    role: "SEO Analyst",
-    focus: "Organic Search · SEO Performance Tracking",
-    profilePath: "/team/sifa-domnic-fernandes",
-    linkedinUrl: null
-  },
-  {
     name: "Sahil Goswami",
     role: "Video Editing & Graphic Design",
     focus: "Motion Graphics · Brand & Visual Design",
@@ -719,6 +712,43 @@ export const JOB_OPENINGS_SOURCE: JobOpeningSource[] = [
         "Strong portfolio demonstrating UI/UX design skills.",
         "Experience collaborating with frontend developers.",
         "Understanding of design systems, usability principles, and user-centered design."
+      ]
+    }
+  },
+  {
+    id: "seo-analyst",
+    title: "SEO Analyst (Full-Time, On-Site)",
+    employmentType: "FULL-TIME",
+    location: "BENGALURU",
+    workMode: "WORK FROM OFFICE",
+    summary: "Keyword research, on-page and off-page SEO, and link building for client websites. ₹18,000/month. 6 months of SEO experience or an SEO internship required. Minimum 1-year service agreement.",
+    pagePath: "/career/seo-analyst",
+    applyUrl: "https://forms.gle/QPHVuX9gSppemhZj6",
+    datePosted: "2026-11-30",
+    details: {
+      roles_and_responsibilities: [
+        "Do keyword research and map keywords to client pages and blog topics.",
+        "Optimise on-page SEO: titles, meta descriptions, headings, content, internal links and images.",
+        "Carry out off-page SEO: link building, backlink creation, guest posts and directory submissions.",
+        "Track rankings, traffic and backlinks, and report progress to the team.",
+        "Find and fix basic technical SEO issues using Google Search Console and SEO tools.",
+        "Work with the content and web teams to improve client websites.",
+        "Stay updated with Google algorithm changes and SEO best practices."
+      ],
+      required_skills: [
+        "Basic SEO knowledge and an understanding of how search engines rank pages.",
+        "Keyword research.",
+        "On-page SEO.",
+        "Off-page SEO, link building and backlink creation.",
+        "Good written English and communication skills.",
+        "Willingness to learn and take ownership of tasks."
+      ],
+      preferred_qualifications: [
+        "At least 6 months of SEO work experience, or a completed SEO / digital marketing internship.",
+        "Digital Marketing or SEO training or certification.",
+        "Hands-on use of Google Search Console, Google Analytics, or tools such as Ahrefs, SEMrush or Ubersuggest.",
+        "UG or PG degree completed, pass-out year 2024, 2025 or 2026.",
+        "Willingness to sign a minimum 1-year service agreement (bond) on joining."
       ]
     }
   }

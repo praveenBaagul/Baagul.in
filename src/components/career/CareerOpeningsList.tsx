@@ -26,7 +26,19 @@ const roles: JobRole[] = [
       "Design modern websites, mobile apps, interactive Figma prototypes, and scalable design systems for fast-growing digital products.",
     imageSrc: "/assets/b03af.png",
     href: "/career/ui-ux-designer",
-  }
+  },
+  {
+    id: "seo-analyst",
+    badgeNum: "02",
+    title: "SEO Analyst (Full-Time, On-Site)",
+    employmentType: "FULL-TIME",
+    location: "BENGALURU",
+    region: "WORK FROM OFFICE",
+    description:
+      "Keyword research, on-page and off-page SEO, and link building for client websites. ₹18,000/month. 6 months of SEO experience or an SEO internship required. Minimum 1-year service agreement.",
+    imageSrc: "/assets/seo-analyst-opening.png",
+    href: "/career/seo-analyst",
+  },
 ];
 
 export default function CareerOpeningsList() {
@@ -47,7 +59,7 @@ export default function CareerOpeningsList() {
         </div>
 
         <h2 className="font-heading text-4xl sm:text-5xl lg:text-6xl text-[#FEF9ED] leading-tight mb-16">
-          Current Opening
+          Current Openings
         </h2>
 
         {/* 3 Staggered Large Job Cards */}

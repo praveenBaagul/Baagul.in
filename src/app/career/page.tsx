@@ -13,18 +13,18 @@ import CareerSpecMatrix from "@/components/career/CareerSpecMatrix";
 export const metadata: Metadata = {
   title: "Careers & Job Openings in Bengaluru | Baagul LLP",
   description:
-    "Join Baagul LLP in Bengaluru. Explore open career opportunities in UI/UX design, performance marketing, and development.",
+    "Join Baagul LLP in Bengaluru. Explore open career opportunities for UI/UX Designers and SEO Analysts at our HSR Layout office.",
   alternates: { canonical: "/career" },
   openGraph: {
     title: "Careers & Job Openings in Bengaluru | Baagul LLP",
     description:
-      "Join Baagul LLP in Bengaluru. Explore open career opportunities in UI/UX design, performance marketing, and development.",
+      "Join Baagul LLP in Bengaluru. Explore open career opportunities for UI/UX Designers and SEO Analysts at our HSR Layout office.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Careers & Job Openings in Bengaluru | Baagul LLP",
     description:
-      "Join Baagul LLP in Bengaluru. Explore open career opportunities in UI/UX design, performance marketing, and development.",
+      "Join Baagul LLP in Bengaluru. Explore open career opportunities for UI/UX Designers and SEO Analysts at our HSR Layout office.",
   },
 };
 

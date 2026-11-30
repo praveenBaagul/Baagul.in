@@ -14,6 +14,13 @@ export type BlogImage = {
   width?: number;
   height?: number;
   alt: string;
+  /**
+   * "featured": the post's WordPress featured image.
+   * "content": no featured image was set, so this is the first image in the
+   * post body. It is used for cards and link previews, but the article page
+   * leaves it where the writer placed it instead of showing it above the text.
+   */
+  source: "featured" | "content";
 };
 
 export type BlogPostSummary = {
@@ -355,7 +362,34 @@ function featuredImage(post: WordPressPost, fallbackAlt: string): BlogImage | nu
       ? { width: media.media_details.width, height: media.media_details.height }
       : {}),
     alt: media.alt_text?.trim() || fallbackAlt,
+    source: "featured",
   };
+}
+
+/**
+ * The first image in a post's HTML, for posts published without a featured
+ * image. Only images uploaded to the blog's own WordPress are used (served by
+ * this site's media route); external images are skipped.
+ */
+export function firstContentImage(html: string | undefined, fallbackAlt: string): BlogImage | null {
+  if (!html) return null;
+  const $ = load(html, null, false);
+  for (const element of $("img[src]").toArray()) {
+    const img = $(element);
+    const src = publicBlogUrl(img.attr("src"));
+    if (!src || !src.startsWith(`${BLOG_PREFIX}/wp-content/uploads/`)) continue;
+    const srcSet = publicSrcSet(img.attr("srcset"));
+    const width = positiveInt(img.attr("width"));
+    const height = positiveInt(img.attr("height"));
+    return {
+      src,
+      ...(srcSet ? { srcSet } : {}),
+      ...(width && height ? { width: Number(width), height: Number(height) } : {}),
+      alt: img.attr("alt")?.trim() || fallbackAlt,
+      source: "content",
+    };
+  }
+  return null;
 }
 
 function isPublic(post: WordPressPost): post is WordPressPost & { slug: string } {
@@ -384,7 +418,9 @@ function summarize(post: WordPressPost & { slug: string }): BlogPostSummary {
     publishedAt: isoDate(post.date_gmt),
     modifiedAt: isoDate(post.modified_gmt),
     categories: [...new Set(categories)],
-    image: featuredImage(post, title),
+    // List requests leave out the post body, so there this is only the
+    // featured image; withCardImages() fills the gap for listed cards.
+    image: featuredImage(post, title) ?? firstContentImage(post.content?.rendered, title),
   };
 }
 
@@ -393,8 +429,17 @@ async function fetchPosts(query: Record<string, string>): Promise<{ posts: WordP
   endpoint.searchParams.set("status", "publish");
   endpoint.searchParams.set("_embed", "wp:featuredmedia,wp:term");
   for (const [key, value] of Object.entries(query)) endpoint.searchParams.set(key, value);
+  // Hostinger's CDN caches REST responses per URL for days (WordPress sends
+  // max-age=604800) and ignores request no-cache headers, so it can hand back a
+  // post list from days ago. A per-minute parameter (ignored by WordPress)
+  // limits the CDN copy to one minute; Next.js does the caching ("use cache").
+  endpoint.searchParams.set("_fresh", String(Math.floor(Date.now() / 60_000)));
 
-  const response = await fetch(endpoint, { redirect: "error", signal: AbortSignal.timeout(10_000) });
+  const response = await fetch(endpoint, {
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
+    headers: { "Cache-Control": "no-cache", Pragma: "no-cache" },
+  });
   if (!response.ok) throw new Error(`WordPress posts API returned ${response.status}`);
   const posts: unknown = await response.json();
   if (!Array.isArray(posts)) throw new Error("Unexpected WordPress posts result");
@@ -440,11 +485,30 @@ export async function getBlogPost(slug: string): Promise<BlogArticleResult> {
     const post = posts.find((candidate) => candidate.slug === slug);
     if (!post || !isPublic(post)) return { state: "missing" };
     const summary = summarize(post);
-    const contentHtml = sanitizeArticleHtml(post.content?.rendered ?? "", { omitImage: summary.image?.src });
+    // Only a featured image is shown above the article, so only that one is
+    // removed from the body. An image taken from the body stays in place.
+    const omitImage = summary.image?.source === "featured" ? summary.image.src : undefined;
+    const contentHtml = sanitizeArticleHtml(post.content?.rendered ?? "", { omitImage });
     return { state: "found", post: { ...summary, contentHtml } };
   } catch {
     return { state: "error" };
   }
+}
+
+/**
+ * Gives each listed post without a featured image the first image from its
+ * body. Uses the cached single-post lookup (the same one the article page
+ * uses), so this costs at most one extra request per listed card per minute.
+ * If a lookup fails, that card keeps its placeholder.
+ */
+export async function withCardImages(posts: BlogPostSummary[]): Promise<BlogPostSummary[]> {
+  return Promise.all(
+    posts.map(async (post) => {
+      if (post.image) return post;
+      const result = await getBlogPost(post.slug);
+      return result.state === "found" && result.post.image ? { ...post, image: result.post.image } : post;
+    }),
+  );
 }
 
 /** e.g. "28 November 2026", in India time. */

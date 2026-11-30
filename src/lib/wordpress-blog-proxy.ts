@@ -2,6 +2,7 @@ import { load } from 'cheerio'
 
 const PREFIX = '/blog'
 const MINUTE = 60_000
+const FRESH = '_fresh'
 const MAX_HTML = 3 * 1024 * 1024
 const MAX_ASSET = 30 * 1024 * 1024
 const MAX_CACHE = 24 * 1024 * 1024
@@ -45,9 +46,13 @@ type Entry = { result: ProxyResult; stored: number; size: number }
 const entries = new Map<string, Entry>()
 const pending = new Map<string, Promise<ProxyResult>>()
 let cacheBytes = 0
-const fetchOrigin = (url: URL, init?: RequestInit) => fetch(url, {
-  ...init, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10_000),
-})
+const fetchOrigin = (url: URL, init?: RequestInit) => {
+  // Bypass Hostinger's CDN copy (WordPress sends max-age=604800); this module caches instead.
+  const headers = new Headers(init?.headers)
+  headers.set('Cache-Control', 'no-cache')
+  headers.set('Pragma', 'no-cache')
+  return fetch(url, { ...init, headers, redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(10_000) })
+}
 
 export function blogContentSecurityPolicy(upstream?: URL) {
   // A full WordPress theme needs inline CSS and often inline JS. This policy
@@ -110,7 +115,15 @@ function publicPath(path: string, config: Config) {
 }
 
 function mapOriginUrl(url: URL, config: Config, full = false) {
-  const result = publicPath(url.pathname, config) + url.search + url.hash
+  // WordPress can echo the request URL (e.g. a feed's atom:link rel="self"), so
+  // the CDN cache-busting parameter is removed from every public URL.
+  let search = url.search
+  if (url.searchParams.has(FRESH)) {
+    const query = new URLSearchParams(url.search)
+    query.delete(FRESH)
+    search = query.size ? '?' + query.toString() : ''
+  }
+  const result = publicPath(url.pathname, config) + search + url.hash
   return full ? config.site.origin + result : result
 }
 
@@ -340,7 +353,13 @@ async function fetchProxy(
 ): Promise<ProxyResult> {
   let from = target
   for (let attempt = 0; attempt < 4; attempt++) {
-    const wp = await fetchOrigin(from, {
+    // Hostinger's CDN caches feeds and pages per URL for days and ignores
+    // no-cache request headers. A per-minute parameter (ignored by WordPress)
+    // limits that copy to one minute; this module does the caching. Uploads keep
+    // their CDN copy. The parameter is only on the fetched URL, never on `from`.
+    const fetchUrl = new URL(from)
+    if (kind !== 'asset') fetchUrl.searchParams.set(FRESH, String(Math.floor(Date.now() / MINUTE)))
+    const wp = await fetchOrigin(fetchUrl, {
       method: postBody ? 'POST' : 'GET',
       headers: postBody ? { 'Content-Type': 'application/x-www-form-urlencoded' } : undefined,
       body: postBody,
@@ -351,6 +370,7 @@ async function fetchProxy(
       if (!location) return failure(502, 'WordPress returned an invalid redirect')
       const next = safeLocation(location, from, config)
       if (!next) return failure(502, 'WordPress returned a redirect outside the public blog')
+      next.searchParams.delete(FRESH)
       const nextKind = classify(next.pathname)
       if (!nextKind || Array.from(next.searchParams.keys()).some((key) => PRIVATE_QUERY.test(key))) {
         return failure(502, 'WordPress returned a non-public redirect')
