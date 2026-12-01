@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
+  // Do not advertise the framework in an X-Powered-By header.
+  poweredByHeader: false,
   // Permanent (308) redirects for renamed/duplicate URLs so search engines
   // transfer ranking to the new address. Add an entry here whenever a page
   // URL changes — never just delete the old page.
@@ -98,6 +100,19 @@ const nextConfig: NextConfig = {
           {
             key: "Referrer-Policy",
             value: "strict-origin-when-cross-origin",
+          },
+          // The site uses none of these browser features, so no script or
+          // embedded frame may ask for them.
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+          },
+          // Limited on purpose: these directives block plugin content, <base>
+          // hijacking, framing by other sites and forms posting elsewhere,
+          // without restricting the scripts and styles Next.js inlines.
+          {
+            key: "Content-Security-Policy",
+            value: "base-uri 'self'; object-src 'none'; frame-ancestors 'self'; form-action 'self'",
           },
         ],
       },

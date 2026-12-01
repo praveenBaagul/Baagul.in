@@ -89,6 +89,7 @@ export const newsletterSchema = z.object({
     .string()
     .trim()
     .min(1, { message: "Email address is required." })
+    .max(254, { message: "Email address is too long." })
     .email({ message: "Please enter a valid email address (e.g. name@company.com)." }),
 });
 

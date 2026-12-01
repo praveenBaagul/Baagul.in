@@ -6,6 +6,7 @@ import { notifyAdmin } from "@/lib/enquiries/notifications";
 import { isResendConfigured } from "@/lib/enquiries/resend-client";
 import { normalizePhone, safeErrorMessage } from "@/lib/enquiries/sanitize";
 import { submitEnquiry } from "@/lib/enquiries/submit";
+import { checkPublicEmailLimit } from "@/lib/memory-rate-limit";
 
 const FAILURE_MESSAGE =
   "We could not save your enquiry. Please try again, or contact us by phone or email directly.";
@@ -43,6 +44,14 @@ export async function POST(req: NextRequest) {
     message: input.details,
   };
 
+  // The paths below email the team without the database-backed limiter, so
+  // they are limited in memory instead.
+  const tooMany = (retryAfter: number) =>
+    NextResponse.json(
+      { error: "Too many enquiries. Please try again later, or contact us by phone." },
+      { status: 429, headers: { "Retry-After": String(retryAfter) } }
+    );
+
   // Keeps the form working on a deployment without a database yet: the team
   // still gets the lead, but it is not stored and no follow-up starts.
   if (!isDatabaseConfigured()) {
@@ -50,6 +59,8 @@ export async function POST(req: NextRequest) {
     if (!isResendConfigured()) {
       return NextResponse.json({ success: true, mock: true }, { status: 200 });
     }
+    const retryAfter = checkPublicEmailLimit("enquiry", clientIp(req));
+    if (retryAfter !== null) return tooMany(retryAfter);
     try {
       await notifyAdmin(notice);
       return NextResponse.json({ success: true }, { status: 200 });
@@ -76,6 +87,8 @@ export async function POST(req: NextRequest) {
 
     // If database insertion failed, attempt direct email notification so the lead is never lost.
     if (isResendConfigured()) {
+      const retryAfter = checkPublicEmailLimit("enquiry", clientIp(req));
+      if (retryAfter !== null) return tooMany(retryAfter);
       try {
         await notifyAdmin(notice);
         return NextResponse.json({ success: true, fallback: true }, { status: 200 });

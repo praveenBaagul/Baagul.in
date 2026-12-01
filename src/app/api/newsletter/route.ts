@@ -1,10 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
+import { clientIp } from "@/lib/enquiries/http";
+import { escapeHtml, safeErrorMessage, singleLine } from "@/lib/enquiries/sanitize";
+import { checkPublicEmailLimit } from "@/lib/memory-rate-limit";
 import { newsletterSchema } from "@/lib/validations/enquiry";
 
 export async function POST(req: NextRequest) {
   try {
-    const body = await req.json();
+    // Each accepted request emails the team, so one client cannot be allowed to loop on it.
+    const retryAfter = checkPublicEmailLimit("newsletter", clientIp(req));
+    if (retryAfter !== null) {
+      return NextResponse.json(
+        { error: "Too many requests. Please try again later." },
+        { status: 429, headers: { "Retry-After": String(retryAfter) } }
+      );
+    }
+
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
 
     // Server-side Zod validation
     const parsed = newsletterSchema.safeParse(body);
@@ -18,19 +35,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { email } = parsed.data;
+    // Escaped for the HTML body and kept to one line for the subject header.
+    const email = singleLine(parsed.data.email);
+    const safeEmail = escapeHtml(email);
 
     const apiKey = process.env.RESEND_API_KEY;
     if (!apiKey) {
       console.warn("RESEND_API_KEY is not configured.");
-      return NextResponse.json(
-        {
-          success: true,
-          mock: true,
-          message: "Subscribed! (Note: RESEND_API_KEY not set, email dispatch skipped).",
-        },
-        { status: 200 }
-      );
+      return NextResponse.json({ success: true, mock: true }, { status: 200 });
     }
 
     const resend = new Resend(apiKey);
@@ -50,7 +62,7 @@ export async function POST(req: NextRequest) {
         </p>
         <div style="background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; margin: 16px 0;">
           <span style="font-size: 11px; text-transform: uppercase; color: #64748b; font-weight: bold; display: block; margin-bottom: 4px;">Subscriber Email</span>
-          <a href="mailto:${email}" style="color: #121a4a; font-size: 16px; font-weight: bold; text-decoration: none;">${email}</a>
+          <a href="mailto:${safeEmail}" style="color: #121a4a; font-size: 16px; font-weight: bold; text-decoration: none;">${safeEmail}</a>
         </div>
         <div style="font-size: 11px; color: #94a3b8; border-top: 1px solid #e2e8f0; padding-top: 10px;">
           Baagul Digital Strategy Desk • Bangalore, India
@@ -72,12 +84,11 @@ export async function POST(req: NextRequest) {
       result.error &&
       result.error.message?.includes("You can only send testing emails to your own email address")
     ) {
-      console.warn(
-        `Resend in test mode: Cannot send newsletter notice to ${receiverEmail}. Falling back to praveen@baagul.com`
-      );
+      const fallbackEmail = process.env.CONTACT_FALLBACK_EMAIL || "praveen@baagul.com";
+      console.warn("Resend in test mode: sending the newsletter notice to the fallback address.");
       result = await resend.emails.send({
         from: `Baagul Dispatch <${senderEmail}>`,
-        to: ["praveen@baagul.com"],
+        to: [fallbackEmail],
         replyTo: email,
         subject: `[TEST FALLBACK] New Newsletter Subscriber: ${email}`,
         html: emailHtml,
@@ -85,16 +96,14 @@ export async function POST(req: NextRequest) {
     }
 
     if (result.error) {
-      console.error("Resend error:", result.error);
-      return NextResponse.json(
-        { error: "Failed to process subscription through Resend", details: result.error },
-        { status: 500 }
-      );
+      // The provider's error stays in the server log; the visitor gets a generic message.
+      console.error("Resend error:", safeErrorMessage(result.error.message));
+      return NextResponse.json({ error: "Could not process the subscription. Please try again later." }, { status: 500 });
     }
 
     return NextResponse.json({ success: true }, { status: 200 });
   } catch (error) {
-    console.error("Newsletter API error:", error);
+    console.error("Newsletter API error:", safeErrorMessage(error));
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

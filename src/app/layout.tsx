@@ -70,7 +70,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const gaId = process.env.NEXT_PUBLIC_GA_ID;
+  // The ID is placed inside an inline script, so anything that is not a plain
+  // analytics ID is ignored.
+  const rawGaId = process.env.NEXT_PUBLIC_GA_ID?.trim();
+  const gaId = rawGaId && /^[A-Za-z0-9-]{4,40}$/.test(rawGaId) ? rawGaId : undefined;
 
   return (
     <html lang="en" className={`${hanken.variable} ${gloock.variable} ${notoKannada.variable}`}>
