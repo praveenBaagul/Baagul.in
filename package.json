@@ -28,7 +28,7 @@
     "next": "^16.4.6",
     "pg": "^8.23.1",
     "postcss": "^8.5.32",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-international-phone": "^4.8.0",
