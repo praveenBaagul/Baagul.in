@@ -21,7 +21,7 @@
     "sitemap:dates": "tsx scripts/update-sitemap-dates.ts"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
+    "@prisma/client": "^7.10.1",
     "@tailwindcss/postcss": "^4.3.5",
     "cheerio": "^1.2.0",
     "mysql2": "^3.26.0",
